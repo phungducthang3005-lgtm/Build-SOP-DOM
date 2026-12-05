@@ -1,0 +1,23 @@
+(function(){
+const BASE_PATH='/SopCompliance/Index/index';
+const txt=(n,v)=>({name:n,value:v==null?'':String(v)});
+function req(opt){if(!window.Native) throw new Error('Native bridge unavailable'); return JSON.parse(Native.request(JSON.stringify(opt)));}
+function post(base,parts){return req({method:'POST',url:base+BASE_PATH,parts});}
+function login(cfg){
+ Native.clearSession();
+ const r=req({method:'POST',url:cfg.base+cfg.loginPath,parts:[txt('username',cfg.user),txt('password',cfg.pass)]});
+ const b=(r.body||'').toLowerCase(); if(!r.ok||b.includes('type="password"')||b.includes("type='password'")) throw new Error('Đăng nhập chưa thành công. HTTP '+r.status);
+ return r;
+}
+function headerParts(job,id){const d=new Date(job.date+'T00:00:00');return [txt('SearchString',''),txt('SortField','Id'),txt('SelectedID',id||''),txt('SortDirection','desc'),txt('FirstRecord','1'),txt('Monthdate_sch',String(d.getMonth()+1).padStart(2,'0')),txt('Daydate_sch',String(d.getDate()).padStart(2,'0')),txt('Yeardate_sch',d.getFullYear()),txt('org_id_sch',job.auditor),txt('office_name_sch',job.facility),txt('group_number_sch',job.group),txt('mfd_id_sch',job.division),txt('item_number_sch',job.item),txt('sci_id_sch',''),txt('mo_po_number_sch',job.mopo),txt('sci_id_sch',''),txt('assign_to_sch',job.assign||'1'),txt('comment_sch',job.headerComment||'')];}
+function saveNew(cfg,job){const r=post(cfg.base,headerParts(job,''));const all=(r.location||'')+' '+(r.body||'');const m=all.match(/SelectedID=(\d+)/i);if(!m)throw new Error('SAVE NEW không lấy được SelectedID. HTTP '+r.status);return m[1];}
+function getDetail(cfg,id){const url=cfg.base+BASE_PATH+'?SortField=Id&SortDirection=desc&FirstRecord=1&SelectedID='+encodeURIComponent(id)+'#detail_view';const r=req({method:'GET',url});if(!r.ok)throw new Error('Không mở được detail. HTTP '+r.status);return r.body||'';}
+function parseRows(html){const ids=[];const re=/name=["']id_sca\[(\d+)\]["'][^>]*value=["']([^"']+)["']/gi;let m;while((m=re.exec(html)))ids[+m[1]]=m[2];return ids.filter(Boolean);}
+function parseRequirements(html){const out=[];const re=/name=["']id_sca\[(\d+)\]["'][\s\S]{0,1800}?(?:class=["'][^"']*(?:description|requirement)[^"']*["'][^>]*>|<td[^>]*>)([^<]{4,300})/gi;let m;while((m=re.exec(html)))out[+m[1]]=m[2].replace(/&nbsp;/g,' ').trim();return out;}
+function dataUrlParts(x){const m=(x||'').match(/^data:([^;]+);base64,(.*)$/);return m?{type:m[1],b64:m[2]}:null;}
+function upload(cfg,rowIndex,slot,photo){if(photo.path)return photo.path;const p=dataUrlParts(photo.data);if(!p)return '';const field='photo_'+slot+'_sca['+rowIndex+']';const meta=JSON.stringify({color:null,output:{quality:null,type:null,client:['crop','resize']}});const r=req({method:'POST',url:cfg.base+'/FilePond/process?fieldName='+encodeURIComponent(field)+'&system=SopCompliance&index='+rowIndex,parts:[txt(field,meta),{name:field,filename:photo.name||('photo_'+slot+'.jpg'),contentType:p.type,base64:p.b64}]});if(!r.ok)throw new Error('Upload ảnh lỗi HTTP '+r.status);const path=(r.body||'').trim().replace(/^"|"$/g,'');if(!path)throw new Error('Upload ảnh không trả đường dẫn');photo.path=path;return path;}
+function addRowParts(parts,i,id,row,paths){const score=row.score==='pass'?'0':row.score==='fail'?'1':'';const v=(n,x)=>parts.push(txt(n+'['+i+']',x));v('id_sca',id);v('score_sca',score);v('serial_number_sca',row.employee||'');v('serial_number_sca2','');v('serial_number_sca3','');v('scaQtyFailed',row.failed||'');v('scaQtyAudited',row.audited||'');v('comment_sca',row.issue||'');for(let s=1;s<=3;s++)v('photo_'+s+'_sca',paths[s-1]||'');v('prime_issue_sca',row.prime||'-----');v('prime_issue_sca_value',row.prime||'-----');v('correction_sca',row.correction||'');v('action_sca',row.action||'---');v('action_sca_value',row.action||'---');v('assign_to_sca','1');v('assign_to_sca_value','1');v('Monthcomplete_date_sca','');v('Daycomplete_date_sca','');v('Yearcomplete_date_sca','');v('complete_sign_off_sca','1');v('complete_sign_off_sca_value','1');}
+function saveAll(cfg,job,id,html){const ids=parseRows(html);if(!ids.length)throw new Error('Không đọc được id_sca từ detail');const parts=headerParts(job,id);job.rows.forEach((row,i)=>{if(!ids[i])return;const paths=(row.photos||[]).slice(0,3).map((p,s)=>upload(cfg,i,s+1,p));addRowParts(parts,i,ids[i],row,paths);});parts.push(txt('update.x','1'));parts.push(txt('update.y','1'));const r=post(cfg.base,parts);if(!r.ok||/sql server|exception|error occurred/i.test(r.body||''))throw new Error('Lưu SOP thất bại. HTTP '+r.status+' '+(r.body||'').slice(-400));return r;}
+function meta(cfg,id){const html=getDetail(cfg,id);return {ids:parseRows(html),requirements:parseRequirements(html),html};}
+window.PROFILE={login,saveNew,getDetail,saveAll,meta};
+})();

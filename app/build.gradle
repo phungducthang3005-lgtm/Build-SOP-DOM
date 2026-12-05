@@ -1,0 +1,28 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.tat.sopaudit'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.tat.sopaudit'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    signingConfigs {
+        debug {
+            storeFile file('tat-debug.keystore')
+            storePassword 'tatdebug'
+            keyAlias 'tatdebug'
+            keyPassword 'tatdebug'
+        }
+    }
+
+    buildTypes {
+        debug { signingConfig signingConfigs.debug }
+        release { minifyEnabled false; signingConfig signingConfigs.debug }
+    }
+}
