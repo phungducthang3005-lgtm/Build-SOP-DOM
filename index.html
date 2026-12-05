@@ -1,0 +1,19 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>TAT SOP Audit</title><link rel="stylesheet" href="app.css"></head><body>
+<header><div><b>TAT SOP Audit</b><small>Product Quality • v1.0.0</small></div><span id="net">READY</span></header>
+<nav><button class="on" data-tab="report">REPORT</button><button data-tab="history">HISTORY</button><button data-tab="setting">SETTING</button></nav>
+<main>
+<section id="report" class="tab on">
+<div class="card grid">
+<label>Date<input id="date" type="date"></label><label>Auditor ID<input id="auditor" placeholder="3536"></label>
+<label>Facility<input id="facility" value="MILLENNIUM"></label><label>Division ID<input id="division" value="3"></label>
+<label>Group / Team<input id="group" placeholder="51-D-CA001"></label><label>Assign To<input id="assign" value="1"></label>
+<label>Item Number<input id="item" placeholder="EB4121-231"></label><label>MO/PO#<input id="mopo" placeholder="MCCD120"></label>
+<label class="wide">Header Comment<textarea id="headerComment"></textarea></label>
+</div>
+<div class="bar"><b>SOP Checklist</b><button id="loadMeta" type="button">Nạp từ hệ thống</button></div>
+<div id="rows"></div>
+<button id="submit" class="primary" type="button">SUBMIT REPORT</button><div id="msg" aria-live="polite"></div>
+</section>
+<section id="history" class="tab"><div class="card"><h3>History / Pending</h3><div id="hist"></div></div></section>
+<section id="setting" class="tab"><div class="card grid"><label class="wide">Base URL<input id="base" value="https://productquality.ashleyfurniture.com"></label><label>Username<input id="user"></label><label>Password<input id="pass" type="password"></label><label class="wide">Login path<input id="loginPath" value="/User/authenticate"></label><button id="saveSetting" type="button">Lưu cài đặt</button><button id="testLogin" type="button">Kiểm tra đăng nhập</button></div><div class="note">Bản 1.0.0. Login path đang dùng giá trị dự kiến; nếu hệ thống trả về trang login, cần lấy log request đăng nhập thật.</div></section>
+</main><script src="sop_profile.js"></script><script src="app.js"></script></body></html>
